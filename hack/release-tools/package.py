@@ -124,10 +124,27 @@ shutil.copytree(licenses, source / "LICENSES")
     "Run make -f Makefile.cross-compiles to build the repository's platform matrix.\n"
 )
 path = output / "frp_0.72.0_source.tar.gz"
+source_files = {
+    Path(name.decode())
+    for name in subprocess.check_output(
+        ["git", "ls-tree", "-rz", "--name-only", revision], cwd=repository
+    ).split(b"\x00") if name
+}
+source_directories = {Path(".")}
+for filename in source_files:
+    source_directories.update(filename.parents)
+source_extras = [
+    Path("vendor"), Path("web/frps/dist"), Path("web/frpc/dist"),
+    Path("LICENSES"), Path("BUILDING.md"),
+]
+for extra in source_extras:
+    source_directories.update(extra.parents)
+
 def exclude(relative):
-    if relative.parts and relative.parts[0] in (".git", "bin", "release", ".cache"):
-        return True
-    return "node_modules" in relative.parts
+    if relative in source_files or relative in source_directories:
+        return False
+    return not any(relative == extra or extra in relative.parents for extra in source_extras)
+
 compress_tar(path, source, "frp_0.72.0_source", exclude)
 archives.append(path)
 print(f"Packaged source: {path.stat().st_size:,} bytes", flush=True)

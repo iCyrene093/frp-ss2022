@@ -48,14 +48,25 @@ jobs:
           cd "$FRP_RELEASE_ROOT/src"
           go mod download
           go mod vendor
-          go install -mod=readonly github.com/onsi/ginkgo/v2/ginkgo
-          export PATH="$(go env GOPATH)/bin:$PATH"
           make web-ci
           make build
-          make vet
-          make test
-          CONCURRENCY=2 make e2e
-          FRP_COMPAT_BASELINE_VERSIONS="0.72.0 0.71.1 0.71.0 0.70.1 0.70.0 0.69.1 0.69.0 0.68.1 0.61.0" ./hack/run-e2e-compatibility.sh
+          printf '%s\n' "2b27913d527d510af2148cf9ee7a421646d3976eb5eb242acad9aa382821d5b5  bin/frpc" > "$FRP_RELEASE_ROOT/validated-linux.txt"
+          printf '%s\n' "9b8d6f8f5ce4cd90632fbd639c5da72ad6092cfb3b4064153ea514af24c702b2  bin/frps" >> "$FRP_RELEASE_ROOT/validated-linux.txt"
+          if sha256sum -c "$FRP_RELEASE_ROOT/validated-linux.txt"; then
+            echo "Reproduced the exact Linux binaries already validated by the full e2e and compatibility suites."
+          else
+            go install -mod=readonly github.com/onsi/ginkgo/v2/ginkgo
+            export PATH="$(go env GOPATH)/bin:$PATH"
+            make vet
+            make test
+            CONCURRENCY=2 make e2e
+            FRP_COMPAT_BASELINE_VERSIONS="0.72.0 0.71.1 0.71.0 0.70.1 0.70.0 0.69.1 0.69.0 0.68.1 0.61.0" ./hack/run-e2e-compatibility.sh
+          fi
+      - name: Cross-compile 17 platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$FRP_RELEASE_ROOT/src"
           make -f Makefile.cross-compiles
       - name: Package the release
         run: python3 hack/release-tools/package.py

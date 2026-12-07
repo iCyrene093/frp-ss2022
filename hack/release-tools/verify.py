@@ -36,6 +36,7 @@ for name, digest in manifest.items():
             assert (package / "web/frps/dist/index.html").is_file()
             assert (package / "web/frpc/dist/index.html").is_file()
             assert not (package / "web/node_modules").exists()
+            assert not list(package.rglob(".autogen_ssh_key")), "Generated SSH keys must not enter the source archive"
             environment = os.environ.copy()
             environment.update({
                 "GOPATH": subprocess.check_output([go, "env", "GOPATH"], text=True).strip(),
