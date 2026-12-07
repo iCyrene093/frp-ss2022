@@ -3,36 +3,63 @@ name: goreleaser
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  goreleaser:
+  release:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FRP_RELEASE_TAG: v0.72.0-ss2022.1
+      FRP_RELEASE_COMMIT: 44c4d33f025869a9ac6993d765a3c8159c55eaa9
+      FRP_RELEASE_ID: "471851879"
+      GH_TOKEN: ${{ github.token }}
+      GOFLAGS: -buildvcs=false
+      CGO_ENABLED: "0"
+      GOMAXPROCS: "4"
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out release tooling
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
         with:
-          go-version: '1.26'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          go-version: "1.26.0"
+          cache: false
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
-          node-version: '22'
-      - name: Build web assets (frps)
-        run: make build
-        working-directory: web/frps
-      - name: Build web assets (frpc)
-        run: make build
-        working-directory: web/frpc
-      - name: Make All
+          node-version: "22"
+      - name: Prepare the pinned release source
+        shell: bash
         run: |
-          ./package.sh
-
-      - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v7
-        with:
-          version: latest
-          args: release --clean --release-notes=./Release.md
-        env:
-          GITHUB_TOKEN: ${{ secrets.GPR_TOKEN }}
+          set -euo pipefail
+          test "$(git rev-parse "$FRP_RELEASE_TAG^{commit}")" = "$FRP_RELEASE_COMMIT"
+          echo "FRP_RELEASE_ROOT=$RUNNER_TEMP/frp-release" >> "$GITHUB_ENV"
+          echo "FRP_RELEASE_REPOSITORY=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/frp-release/src"
+          git archive "$FRP_RELEASE_COMMIT" | tar -x -C "$RUNNER_TEMP/frp-release/src"
+      - name: Build and validate the release source
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$FRP_RELEASE_ROOT/src"
+          go mod download
+          go mod vendor
+          go install -mod=readonly github.com/onsi/ginkgo/v2/ginkgo
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          make web-ci
+          make build
+          make vet
+          make test
+          CONCURRENCY=2 make e2e
+          FRP_COMPAT_BASELINE_VERSIONS="0.72.0 0.71.1 0.71.0 0.70.1 0.70.0 0.69.1 0.69.0 0.68.1 0.61.0" ./hack/run-e2e-compatibility.sh
+          make -f Makefile.cross-compiles
+      - name: Package the release
+        run: python3 hack/release-tools/package.py
+      - name: Verify archives and offline source reproducibility
+        run: python3 hack/release-tools/verify.py
+      - name: Upload, verify and publish
+        run: python3 hack/release-tools/publish.py
