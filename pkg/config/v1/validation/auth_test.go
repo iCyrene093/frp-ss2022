@@ -207,7 +207,8 @@ func unsupportedTokenSource() *v1.ValueSource {
 
 func validClientConfigWithAuth(auth v1.AuthClientConfig) *v1.ClientCommonConfig {
 	return &v1.ClientCommonConfig{
-		Auth: auth,
+		SS2022Config: v1.SS2022Config{SS2022Bypass: 1},
+		Auth:         auth,
 		Log: v1.LogConfig{
 			Level: "info",
 		},
@@ -220,7 +221,8 @@ func validClientConfigWithAuth(auth v1.AuthClientConfig) *v1.ClientCommonConfig 
 
 func validServerConfigWithAuth(auth v1.AuthServerConfig) *v1.ServerConfig {
 	return &v1.ServerConfig{
-		Auth: auth,
+		SS2022Config: v1.SS2022Config{SS2022Bypass: 1},
+		Auth:         auth,
 		Log: v1.LogConfig{
 			Level: "info",
 		},

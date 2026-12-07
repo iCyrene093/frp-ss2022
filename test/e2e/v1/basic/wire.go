@@ -235,7 +235,8 @@ var _ = ginkgo.Describe("[Feature: BinaryUDPPacket]", func() {
 	ginkgo.It("wss", func() {
 		wssPort := f.AllocPort()
 		runClientServerTest(f, &generalTestConfigures{
-			clientPrefix: fmt.Sprintf(`
+			clientPrefix: fmt.Sprintf(`ss2022Bypass = 1
+
 			serverAddr = "127.0.0.1"
 			serverPort = %d
 			loginFailExit = false

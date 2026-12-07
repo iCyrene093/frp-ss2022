@@ -90,6 +90,7 @@ var _ = ginkgo.Describe("[Feature: Config]", func() {
 		ginkgo.It("split tcp proxies into different files", func() {
 			serverPort := f.AllocPort()
 			serverConfigPath := f.GenerateConfigFile(fmt.Sprintf(`
+ss2022Bypass = 1
 			bindAddr = "0.0.0.0"
 			bindPort = %d
 			`, serverPort))
@@ -113,6 +114,7 @@ var _ = ginkgo.Describe("[Feature: Config]", func() {
 			`, f.PortByName(framework.TCPEchoServerPort), remotePort2))
 
 			clientConfigPath := f.GenerateConfigFile(fmt.Sprintf(`
+ss2022Bypass = 1
 			serverPort = %d
 			includes = ["%s","%s"]
 			`, serverPort, proxyConfigPath, proxyConfigPath2))
@@ -131,6 +133,7 @@ var _ = ginkgo.Describe("[Feature: Config]", func() {
 	ginkgo.Describe("Support Formats", func() {
 		ginkgo.It("YAML", func() {
 			serverConf := fmt.Sprintf(`
+ss2022Bypass: 1
 bindPort: {{ .%s }}
 log:
   level: trace
@@ -138,6 +141,7 @@ log:
 
 			remotePort := f.AllocPort()
 			clientConf := fmt.Sprintf(`
+ss2022Bypass: 1
 serverPort: {{ .%s }}
 log:
   level: trace
@@ -154,10 +158,10 @@ proxies:
 		})
 
 		ginkgo.It("JSON", func() {
-			serverConf := fmt.Sprintf(`{"bindPort": {{ .%s }}, "log": {"level": "trace"}}`, port.GenName("Server"))
+			serverConf := fmt.Sprintf(`{"ss2022Bypass": 1, "bindPort": {{ .%s }}, "log": {"level": "trace"}}`, port.GenName("Server"))
 
 			remotePort := f.AllocPort()
-			clientConf := fmt.Sprintf(`{"serverPort": {{ .%s }}, "log": {"level": "trace"},
+			clientConf := fmt.Sprintf(`{"ss2022Bypass": 1, "serverPort": {{ .%s }}, "log": {"level": "trace"},
 "proxies": [{"name": "tcp", "type": "tcp", "localPort": {{ .%s }}, "remotePort": %d}]}`,
 				port.GenName("Server"), framework.TCPEchoServerPort, remotePort)
 

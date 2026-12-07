@@ -6,6 +6,23 @@
 
 [README](README.md) | [中文文档](README_zh.md)
 
+## SS2022 client/server transport encryption
+
+This branch requires SS2022 by default. Add these two top-level settings to both existing frps and frpc configurations, using the same method and key on both ends.
+
+```toml
+ss2022Method = "2022-blake3-aes-256-gcm"
+ss2022Password = "REPLACE_WITH_A_BASE64_ENCODED_32_BYTE_RANDOM_KEY"
+```
+
+Supported methods are `2022-blake3-aes-128-gcm` with a 16-byte key, and `2022-blake3-aes-256-gcm` or `2022-blake3-chacha20-poly1305` with a 32-byte key. Generate a key using `openssl rand -base64 32`. The sample configurations read the key from `FRP_SS2022_PASSWORD`.
+
+`ss2022Bypass` defaults to `0` and may be omitted. Both method and password are required in this mode. Missing or invalid settings fail validation. Setting `ss2022Bypass = 1` on both ends restores upstream frp transport behavior and allows both settings to be omitted. When connecting to an upstream binary, set this switch on the modified peer. Only `0` and `1` are accepted.
+
+Encryption covers frpc/frps control and work connections over TCP, KCP, WebSocket, WSS and QUIC while retaining existing TLS settings. WSS uses the existing TLS termination proxy arrangement. Connections to public proxy ports and direct P2P connections retain their own encryption settings.
+
+Legacy INI uses `ss2022_method`, `ss2022_password` and `ss2022_bypass` in `[common]`. CLI mode accepts corresponding underscore flags such as `--ss2022_bypass 1`.
+
 ## Sponsors
 
 frp is an open source project with its ongoing development made possible entirely by the support of our awesome sponsors. If you'd like to join them, please consider [sponsoring frp's development](https://github.com/sponsors/fatedier).

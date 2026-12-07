@@ -31,7 +31,8 @@ import (
 
 func TestServiceMetricsServerWithoutWebServer(t *testing.T) {
 	cfg := &v1.ServerConfig{
-		BindAddr: "127.0.0.1", ProxyBindAddr: "127.0.0.1",
+		SS2022Config: v1.SS2022Config{SS2022Bypass: 1},
+		BindAddr:     "127.0.0.1", ProxyBindAddr: "127.0.0.1",
 		MetricsServer: v1.MetricsServerConfig{Port: freeLifecycleTCPPort(t)},
 	}
 	require.NoError(t, cfg.Complete())
@@ -61,7 +62,7 @@ func TestServiceMetricsServerWithoutWebServer(t *testing.T) {
 func TestNewServiceReleasesResourcesOnMetricsServerFailure(t *testing.T) {
 	for _, mode := range []string{"port conflict", "invalid TLS certificate"} {
 		t.Run(mode, func(t *testing.T) {
-			cfg := &v1.ServerConfig{BindAddr: "127.0.0.1", ProxyBindAddr: "127.0.0.1"}
+			cfg := &v1.ServerConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}, BindAddr: "127.0.0.1", ProxyBindAddr: "127.0.0.1"}
 			require.NoError(t, cfg.Complete())
 			// Reserve distinct ports together, including the second HTTP listener.
 			ports := []*int{&cfg.BindPort, &cfg.VhostHTTPPort, &cfg.WebServer.Port, &cfg.MetricsServer.Port}

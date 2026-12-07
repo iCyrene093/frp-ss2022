@@ -30,6 +30,7 @@ type ClientConfig struct {
 }
 
 type ClientCommonConfig struct {
+	SS2022Config
 	APIMetadata
 
 	Auth AuthClientConfig `json:"auth,omitempty"`

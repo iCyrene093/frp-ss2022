@@ -132,7 +132,8 @@ type Service struct {
 	// Auth runtime and encryption materials
 	auth *auth.ServerAuth
 
-	tlsConfig *tls.Config
+	ss2022Server *transport.SS2022Server
+	tlsConfig    *tls.Config
 
 	cfg *v1.ServerConfig
 
@@ -146,6 +147,10 @@ type Service struct {
 }
 
 func NewService(cfg *v1.ServerConfig) (*Service, error) {
+	ss2022Server, err := transport.NewSS2022Server(cfg.SS2022Config)
+	if err != nil {
+		return nil, err
+	}
 	tlsConfig, err := transport.NewServerTLSConfig(
 		cfg.Transport.TLS.CertFile,
 		cfg.Transport.TLS.KeyFile,
@@ -172,6 +177,7 @@ func NewService(cfg *v1.ServerConfig) (*Service, error) {
 		httpVhostRouter:   vhost.NewRouters(),
 		auth:              authRuntime,
 		tlsConfig:         tlsConfig,
+		ss2022Server:      ss2022Server,
 		cfg:               cfg,
 		ctx:               context.Background(),
 	}
@@ -793,6 +799,14 @@ func (svr *Service) HandleListener(l net.Listener, internal bool) {
 
 		// Start a new goroutine to handle connection.
 		go func(ctx context.Context, frpConn net.Conn) {
+			if !internal {
+				var err error
+				frpConn, err = svr.acceptSS2022(ctx, frpConn)
+				if err != nil {
+					log.Tracef("failed to accept encrypted connection: %v", err)
+					return
+				}
+			}
 			if lo.FromPtr(svr.cfg.Transport.TCPMux) && !internal {
 				fmuxCfg := fmux.DefaultConfig()
 				fmuxCfg.KeepAliveInterval = time.Duration(svr.cfg.Transport.TCPMuxKeepaliveInterval) * time.Second
@@ -822,6 +836,20 @@ func (svr *Service) HandleListener(l net.Listener, internal bool) {
 	}
 }
 
+func (svr *Service) acceptSS2022(ctx context.Context, conn net.Conn) (net.Conn, error) {
+	if svr.ss2022Server == nil {
+		return conn, nil
+	}
+	_ = conn.SetDeadline(time.Now().Add(connReadTimeout))
+	encrypted, err := svr.ss2022Server.Accept(ctx, conn)
+	if err != nil {
+		conn.Close()
+		return nil, err
+	}
+	_ = conn.SetDeadline(time.Time{})
+	return encrypted, nil
+}
+
 func (svr *Service) HandleQUICListener(l *quic.Listener) {
 	// Listen for incoming connections from client.
 	for {
@@ -839,7 +867,14 @@ func (svr *Service) HandleQUICListener(l *quic.Listener) {
 					_ = frpConn.CloseWithError(0, "")
 					return
 				}
-				go svr.handleConnection(ctx, netpkg.QuicStreamToNetConn(stream, frpConn), false, nil)
+				go func() {
+					conn, err := svr.acceptSS2022(ctx, netpkg.QuicStreamToNetConn(stream, frpConn))
+					if err != nil {
+						log.Tracef("failed to accept encrypted QUIC stream: %v", err)
+						return
+					}
+					svr.handleConnection(ctx, conn, false, nil)
+				}()
 			}
 		}(context.Background(), c)
 	}

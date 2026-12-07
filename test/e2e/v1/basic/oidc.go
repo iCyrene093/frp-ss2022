@@ -66,6 +66,7 @@ remotePort = {{ .%s }}
 		remotePort := f.AllocPort()
 
 		serverConf := fmt.Sprintf(`
+ss2022Bypass = 1
 bindAddr = "0.0.0.0"
 bindPort = %d
 log.level = "trace"
@@ -76,6 +77,7 @@ auth.oidc.audience = "frps"
 `, serverPort, oidcSrv.Issuer())
 
 		clientConf := fmt.Sprintf(`
+ss2022Bypass = 1
 serverAddr = "127.0.0.1"
 serverPort = %d
 loginFailExit = false

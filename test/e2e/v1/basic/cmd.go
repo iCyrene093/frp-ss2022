@@ -19,7 +19,8 @@ var _ = ginkgo.Describe("[Feature: Cmd]", func() {
 
 	ginkgo.Describe("Verify", func() {
 		ginkgo.It("frps valid", func() {
-			path := f.GenerateConfigFile(`
+			path := f.GenerateConfigFile(`ss2022Bypass = 1
+
 			bindAddr = "0.0.0.0"
 			bindPort = 7000
 			`)
@@ -28,7 +29,8 @@ var _ = ginkgo.Describe("[Feature: Cmd]", func() {
 			framework.ExpectTrue(strings.Contains(output, ConfigValidStr), "output: %s", output)
 		})
 		ginkgo.It("frps invalid", func() {
-			path := f.GenerateConfigFile(`
+			path := f.GenerateConfigFile(`ss2022Bypass = 1
+
 			bindAddr = "0.0.0.0"
 			bindPort = 70000
 			`)
@@ -37,7 +39,8 @@ var _ = ginkgo.Describe("[Feature: Cmd]", func() {
 			framework.ExpectTrue(!strings.Contains(output, ConfigValidStr), "output: %s", output)
 		})
 		ginkgo.It("frpc valid", func() {
-			path := f.GenerateConfigFile(`
+			path := f.GenerateConfigFile(`ss2022Bypass = 1
+
 			serverAddr = "0.0.0.0"
 			serverPort = 7000
 			`)
@@ -46,7 +49,8 @@ var _ = ginkgo.Describe("[Feature: Cmd]", func() {
 			framework.ExpectTrue(strings.Contains(output, ConfigValidStr), "output: %s", output)
 		})
 		ginkgo.It("frpc invalid", func() {
-			path := f.GenerateConfigFile(`
+			path := f.GenerateConfigFile(`ss2022Bypass = 1
+
 			serverAddr = "0.0.0.0"
 			serverPort = 7000
 			transport.protocol = "invalid"
@@ -60,12 +64,12 @@ var _ = ginkgo.Describe("[Feature: Cmd]", func() {
 	ginkgo.Describe("Single proxy", func() {
 		ginkgo.It("TCP", func() {
 			serverPort := f.AllocPort()
-			_, _, err := f.RunFrps("-t", "123", "-p", strconv.Itoa(serverPort))
+			_, _, err := f.RunFrps("--ss2022_bypass", "1", "-t", "123", "-p", strconv.Itoa(serverPort))
 			framework.ExpectNoError(err)
 
 			localPort := f.PortByName(framework.TCPEchoServerPort)
 			remotePort := f.AllocPort()
-			_, _, err = f.RunFrpc("tcp", "-s", "127.0.0.1", "-P", strconv.Itoa(serverPort), "-t", "123", "-u", "test",
+			_, _, err = f.RunFrpc("tcp", "--ss2022_bypass", "1", "-s", "127.0.0.1", "-P", strconv.Itoa(serverPort), "-t", "123", "-u", "test",
 				"-l", strconv.Itoa(localPort), "-r", strconv.Itoa(remotePort), "-n", "tcp_test")
 			framework.ExpectNoError(err)
 
@@ -74,12 +78,12 @@ var _ = ginkgo.Describe("[Feature: Cmd]", func() {
 
 		ginkgo.It("UDP", func() {
 			serverPort := f.AllocPort()
-			_, _, err := f.RunFrps("-t", "123", "-p", strconv.Itoa(serverPort))
+			_, _, err := f.RunFrps("--ss2022_bypass", "1", "-t", "123", "-p", strconv.Itoa(serverPort))
 			framework.ExpectNoError(err)
 
 			localPort := f.PortByName(framework.UDPEchoServerPort)
 			remotePort := f.AllocPort()
-			_, _, err = f.RunFrpc("udp", "-s", "127.0.0.1", "-P", strconv.Itoa(serverPort), "-t", "123", "-u", "test",
+			_, _, err = f.RunFrpc("udp", "--ss2022_bypass", "1", "-s", "127.0.0.1", "-P", strconv.Itoa(serverPort), "-t", "123", "-u", "test",
 				"-l", strconv.Itoa(localPort), "-r", strconv.Itoa(remotePort), "-n", "udp_test")
 			framework.ExpectNoError(err)
 
@@ -90,10 +94,10 @@ var _ = ginkgo.Describe("[Feature: Cmd]", func() {
 		ginkgo.It("HTTP", func() {
 			serverPort := f.AllocPort()
 			vhostHTTPPort := f.AllocPort()
-			_, _, err := f.RunFrps("-t", "123", "-p", strconv.Itoa(serverPort), "--vhost-http-port", strconv.Itoa(vhostHTTPPort))
+			_, _, err := f.RunFrps("--ss2022_bypass", "1", "-t", "123", "-p", strconv.Itoa(serverPort), "--vhost-http-port", strconv.Itoa(vhostHTTPPort))
 			framework.ExpectNoError(err)
 
-			_, _, err = f.RunFrpc("http", "-s", "127.0.0.1", "-P", strconv.Itoa(serverPort), "-t", "123", "-u", "test",
+			_, _, err = f.RunFrpc("http", "--ss2022_bypass", "1", "-s", "127.0.0.1", "-P", strconv.Itoa(serverPort), "-t", "123", "-u", "test",
 				"-n", "udp_test", "-l", strconv.Itoa(f.PortByName(framework.HTTPSimpleServerPort)),
 				"--custom-domain", "test.example.com")
 			framework.ExpectNoError(err)

@@ -37,7 +37,7 @@ func TestClientTLSCATrustSources(t *testing.T) {
 		{name: "combined", tlsJSON: `{"useSystemCa":true,"trustedCaFile":"ca.pem"}`, useSystemCa: true, caFile: "ca.pem"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			cfg := &v1.ClientCommonConfig{}
+			cfg := &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}}
 			require.NoError(t, json.Unmarshal([]byte(`{"transport":{"tls":`+test.tlsJSON+`}}`), cfg))
 			require.NoError(t, cfg.Complete())
 			require.Equal(t, test.useSystemCa, cfg.Transport.TLS.UseSystemCa)
@@ -60,7 +60,7 @@ func TestClientSystemCARequiresTLS(t *testing.T) {
 			{name: "disabled", enable: new(false)},
 		} {
 			t.Run(protocol+"/"+state.name, func(t *testing.T) {
-				cfg := &v1.ClientCommonConfig{}
+				cfg := &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}}
 				cfg.Transport.Protocol = protocol
 				cfg.Transport.TLS.Enable = state.enable
 				cfg.Transport.TLS.UseSystemCa = true
@@ -81,7 +81,7 @@ func TestClientSystemCARequiresTLS(t *testing.T) {
 func TestDisabledTLSFileWarnings(t *testing.T) {
 	for _, protocol := range []string{"tcp", "kcp", "quic", "websocket", "wss"} {
 		t.Run(protocol, func(t *testing.T) {
-			cfg := &v1.ClientCommonConfig{}
+			cfg := &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}}
 			cfg.Transport.Protocol = protocol
 			cfg.Transport.TLS.Enable = new(false)
 			cfg.Transport.TLS.CertFile = "client.pem"
@@ -124,12 +124,12 @@ func TestSystemCAUnsupportedLocations(t *testing.T) {
 				var warnings Warning
 				var err error
 				if test.server {
-					cfg := &v1.ServerConfig{}
+					cfg := &v1.ServerConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}}
 					require.NoError(t, json.Unmarshal(data, cfg))
 					require.NoError(t, cfg.Complete())
 					warnings, err = NewConfigValidator(nil).ValidateServerConfig(cfg)
 				} else {
-					cfg := &v1.ClientCommonConfig{}
+					cfg := &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}}
 					require.NoError(t, json.Unmarshal(data, cfg))
 					require.NoError(t, cfg.Complete())
 					warnings, err = NewConfigValidator(nil).ValidateClientCommonConfig(cfg)

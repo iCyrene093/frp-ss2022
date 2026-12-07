@@ -1,3 +1,10 @@
+# SS2022 is required by default. Set the same method and key on frpc and frps.
+# Generate a 32-byte key with: openssl rand -base64 32
+ss2022Method = "2022-blake3-aes-256-gcm"
+ss2022Password = "{{ .Envs.FRP_SS2022_PASSWORD }}"
+# Set to 1 to use upstream frp transport. Method and password can then be omitted.
+# ss2022Bypass = 1
+
 # This configuration file is for reference only. Please do not use this configuration directly to run the program as it may have various issues.
 
 # Optional unique identifier for this frpc instance.

@@ -28,6 +28,7 @@ func validateClientFeatureGates(t *testing.T, gates map[string]bool, virtualNetA
 	t.Helper()
 
 	cfg := &v1.ClientCommonConfig{
+		SS2022Config: v1.SS2022Config{SS2022Bypass: 1},
 		FeatureGates: gates,
 		VirtualNet: v1.VirtualNetConfig{
 			Address: virtualNetAddress,
@@ -105,7 +106,7 @@ func TestGetClientConfigRequirements(t *testing.T) {
 		{name: "no requirements"},
 		{
 			name:     "common VirtualNet address",
-			common:   &v1.ClientCommonConfig{VirtualNet: v1.VirtualNetConfig{Address: "100.86.0.4/24"}},
+			common:   &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}, VirtualNet: v1.VirtualNetConfig{Address: "100.86.0.4/24"}},
 			wantVNet: true,
 		},
 		{name: "VirtualNet proxy", proxies: []v1.ProxyConfigurer{virtualNetProxy}, wantVNet: true},

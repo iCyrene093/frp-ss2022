@@ -84,8 +84,8 @@ func TestValidateMetricsServerConfig(t *testing.T) {
 
 func checkMetricsConfigBoth(t *testing.T, metrics v1.MetricsServerConfig, web v1.WebServerConfig, wantErr string) {
 	t.Helper()
-	server := &v1.ServerConfig{}
-	client := &v1.ClientCommonConfig{}
+	server := &v1.ServerConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}}
+	client := &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}}
 	require.NoError(t, server.Complete())
 	require.NoError(t, client.Complete())
 	// Assign after completion to also check raw empty (wildcard) addresses.
@@ -106,8 +106,8 @@ func checkMetricsConfigBoth(t *testing.T, metrics v1.MetricsServerConfig, web v1
 
 func TestMetricsServerDefaults(t *testing.T) {
 	for _, port := range []int{0, 7501} {
-		server := &v1.ServerConfig{MetricsServer: v1.MetricsServerConfig{Port: port}}
-		client := &v1.ClientCommonConfig{MetricsServer: v1.MetricsServerConfig{Port: port}}
+		server := &v1.ServerConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}, MetricsServer: v1.MetricsServerConfig{Port: port}}
+		client := &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{SS2022Bypass: 1}, MetricsServer: v1.MetricsServerConfig{Port: port}}
 		require.NoError(t, server.Complete())
 		require.NoError(t, client.Complete())
 		for _, cfg := range []v1.MetricsServerConfig{server.MetricsServer, client.MetricsServer} {

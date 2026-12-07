@@ -16,6 +16,7 @@ var _ = ginkgo.Describe("[Feature: Heartbeat]", func() {
 		serverPort := f.AllocPort()
 		serverConf := fmt.Sprintf(`
 		[common]
+ss2022_bypass = 1
 		bind_addr = 0.0.0.0
 		bind_port = %d
 		heartbeat_timeout = -1
@@ -25,6 +26,7 @@ var _ = ginkgo.Describe("[Feature: Heartbeat]", func() {
 		remotePort := f.AllocPort()
 		clientConf := fmt.Sprintf(`
 		[common]
+ss2022_bypass = 1
 		server_port = %d
 		log_level = trace
 		heartbeat_interval = -1

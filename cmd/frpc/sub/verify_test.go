@@ -53,7 +53,7 @@ virtualNet.address = "100.86.0.4/24"
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			configFile := filepath.Join(t.TempDir(), "frpc.toml")
-			require.NoError(t, os.WriteFile(configFile, []byte(tc.content), 0o600))
+			require.NoError(t, os.WriteFile(configFile, []byte("ss2022Bypass = 1\n"+tc.content), 0o600))
 
 			warning, err := verifyClientConfig(configFile, true, security.NewUnsafeFeatures(nil))
 			require.NoError(t, warning)

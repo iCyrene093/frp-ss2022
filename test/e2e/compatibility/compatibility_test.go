@@ -35,6 +35,11 @@ type compatTestContext struct {
 
 var compatCtx compatTestContext
 
+const (
+	currentBinary  = true
+	baselineBinary = false
+)
+
 func registerFlags(flags *flag.FlagSet) {
 	flags.StringVar(&compatCtx.CurrentFRPSPath, "current-frps-path", "../../bin/frps", "The current frps binary to use.")
 	flags.StringVar(&compatCtx.CurrentFRPCPath, "current-frpc-path", "../../bin/frpc", "The current frpc binary to use.")
@@ -97,18 +102,18 @@ var _ = ginkgo.Describe("[Compatibility: WireProtocol]", func() {
 		}
 
 		webPort := f.AllocPort()
-		serverConf := consts.DefaultServerConfig + fmt.Sprintf(`
+		serverConf := serverConfig(currentBinary) + fmt.Sprintf(`
 webServer.port = %d
 		`, webPort)
 
 		v1PortName := port.GenName("CompatCurrentV1")
-		v1ClientConf := tcpClientConfig("compat-current-v1", v1PortName, `
+		v1ClientConf := tcpClientConfig(currentBinary, "compat-current-v1", v1PortName, `
 clientID = "compat-current-v1"
 transport.wireProtocol = "v1"
 `)
 
 		v2PortName := port.GenName("CompatCurrentV2")
-		v2ClientConf := tcpClientConfig("compat-current-v2", v2PortName, `
+		v2ClientConf := tcpClientConfig(currentBinary, "compat-current-v2", v2PortName, `
 clientID = "compat-current-v2"
 transport.wireProtocol = "v2"
 `)
@@ -128,12 +133,12 @@ transport.wireProtocol = "v2"
 
 	ginkgo.It("current frps accepts baseline frpc using v1", func() {
 		webPort := f.AllocPort()
-		serverConf := consts.DefaultServerConfig + fmt.Sprintf(`
+		serverConf := serverConfig(currentBinary) + fmt.Sprintf(`
 webServer.port = %d
 `, webPort)
 
 		portName := port.GenName("CompatBaselineFRPC")
-		clientConf := tcpClientConfig("tcp", portName, "")
+		clientConf := tcpClientConfig(baselineBinary, "tcp", portName, "")
 
 		f.RunProcessesWithBinaries(
 			compatCtx.CurrentFRPSPath,
@@ -148,12 +153,12 @@ webServer.port = %d
 
 	ginkgo.It("baseline frps accepts current frpc defaulting to v1", func() {
 		portName := port.GenName("CompatBaselineFRPS")
-		clientConf := tcpClientConfig("tcp", portName, "")
+		clientConf := tcpClientConfig(currentBinary, "tcp", portName, "")
 
 		f.RunProcessesWithBinaries(
 			compatCtx.BaselineFRPSPath,
 			compatCtx.CurrentFRPCPath,
-			consts.DefaultServerConfig,
+			serverConfig(baselineBinary),
 			[]string{clientConf},
 		)
 
@@ -162,14 +167,14 @@ webServer.port = %d
 
 	ginkgo.It("baseline frps handles current frpc forced to v2 according to baseline support", func() {
 		portName := port.GenName("CompatBaselineFRPSForcedV2")
-		clientConf := tcpClientConfig("tcp", portName, `
+		clientConf := tcpClientConfig(currentBinary, "tcp", portName, `
 transport.wireProtocol = "v2"
 `)
 
 		_, clientProcesses := f.RunProcessesWithBinaries(
 			compatCtx.BaselineFRPSPath,
 			compatCtx.CurrentFRPCPath,
-			consts.DefaultServerConfig,
+			serverConfig(baselineBinary),
 			[]string{clientConf},
 		)
 
@@ -200,8 +205,8 @@ var _ = ginkgo.Describe("[Compatibility: UDPDefault]", func() {
 		f.RunProcessesWithBinaries(
 			compatCtx.CurrentFRPSPath,
 			compatCtx.BaselineFRPCPath,
-			consts.DefaultServerConfig,
-			[]string{udpClientConfig(portName, "")},
+			serverConfig(currentBinary),
+			[]string{udpClientConfig(baselineBinary, portName, "")},
 		)
 		framework.NewRequestExpect(f).Protocol("udp").PortName(portName).Ensure()
 	})
@@ -211,8 +216,8 @@ var _ = ginkgo.Describe("[Compatibility: UDPDefault]", func() {
 		f.RunProcessesWithBinaries(
 			compatCtx.BaselineFRPSPath,
 			compatCtx.CurrentFRPCPath,
-			consts.DefaultServerConfig,
-			[]string{udpClientConfig(portName, "")},
+			serverConfig(baselineBinary),
+			[]string{udpClientConfig(currentBinary, portName, "")},
 		)
 		framework.NewRequestExpect(f).Protocol("udp").PortName(portName).Ensure()
 	})
@@ -237,11 +242,11 @@ var _ = ginkgo.Describe("[Compatibility: UDPWireV2]", func() {
 	// The negotiated payload codec may be JSON or binary-v1; both use v2 framing.
 	ginkgo.It("current frps exchanges v2-framed UDP with baseline frpc", func() {
 		portName := port.GenName("CompatV2UDPBaselineFRPC")
-		clientConf := udpClientConfig(portName, `transport.wireProtocol = "v2"`)
+		clientConf := udpClientConfig(baselineBinary, portName, `transport.wireProtocol = "v2"`)
 		f.RunProcessesWithBinaries(
 			compatCtx.CurrentFRPSPath,
 			compatCtx.BaselineFRPCPath,
-			consts.DefaultServerConfig,
+			serverConfig(currentBinary),
 			[]string{clientConf},
 		)
 		framework.NewRequestExpect(f).Protocol("udp").PortName(portName).Ensure()
@@ -249,20 +254,34 @@ var _ = ginkgo.Describe("[Compatibility: UDPWireV2]", func() {
 
 	ginkgo.It("current frpc exchanges v2-framed UDP with baseline frps", func() {
 		portName := port.GenName("CompatV2UDPBaselineFRPS")
-		clientConf := udpClientConfig(portName, `transport.wireProtocol = "v2"`)
+		clientConf := udpClientConfig(currentBinary, portName, `transport.wireProtocol = "v2"`)
 		f.RunProcessesWithBinaries(
 			compatCtx.BaselineFRPSPath,
 			compatCtx.CurrentFRPCPath,
-			consts.DefaultServerConfig,
+			serverConfig(baselineBinary),
 			[]string{clientConf},
 		)
 		framework.NewRequestExpect(f).Protocol("udp").PortName(portName).Ensure()
 	})
 })
 
-func tcpClientConfig(proxyName string, remotePortName string, extra string) string {
+func serverConfig(current bool) string {
 	return fmt.Sprintf(`
-serverAddr = "127.0.0.1"
+%sbindPort = {{ .%s }}
+log.level = "trace"
+`, compatibilityTransportConfig(current), consts.PortServerName)
+}
+
+func compatibilityTransportConfig(current bool) string {
+	if current {
+		return "ss2022Bypass = 1\n"
+	}
+	return ""
+}
+
+func tcpClientConfig(current bool, proxyName string, remotePortName string, extra string) string {
+	return fmt.Sprintf(`
+%sserverAddr = "127.0.0.1"
 serverPort = {{ .%s }}
 loginFailExit = true
 log.level = "trace"
@@ -273,12 +292,12 @@ name = "%s"
 type = "tcp"
 localPort = {{ .%s }}
 remotePort = {{ .%s }}
-`, consts.PortServerName, extra, proxyName, framework.TCPEchoServerPort, remotePortName)
+`, compatibilityTransportConfig(current), consts.PortServerName, extra, proxyName, framework.TCPEchoServerPort, remotePortName)
 }
 
-func udpClientConfig(remotePortName string, extra string) string {
+func udpClientConfig(current bool, remotePortName string, extra string) string {
 	return fmt.Sprintf(`
-serverAddr = "127.0.0.1"
+%sserverAddr = "127.0.0.1"
 serverPort = {{ .%s }}
 loginFailExit = true
 log.level = "trace"
@@ -289,7 +308,7 @@ name = "udp"
 type = "udp"
 localPort = {{ .%s }}
 remotePort = {{ .%s }}
-`, consts.PortServerName, extra, framework.UDPEchoServerPort, remotePortName)
+`, compatibilityTransportConfig(current), consts.PortServerName, extra, framework.UDPEchoServerPort, remotePortName)
 }
 
 func expectProcessExit(p *process.Process, timeout time.Duration) {
