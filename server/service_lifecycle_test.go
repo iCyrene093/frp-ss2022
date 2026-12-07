@@ -53,7 +53,8 @@ func freeLifecycleTCPPort(t *testing.T) int {
 func newLifecycleTestService(t *testing.T, web bool) (*Service, *lifecycleListener, []string) {
 	t.Helper()
 	cfg := &v1.ServerConfig{
-		BindAddr: "127.0.0.1", ProxyBindAddr: "127.0.0.1",
+		SS2022Config: v1.SS2022Config{SS2022Bypass: 1},
+		BindAddr:     "127.0.0.1", ProxyBindAddr: "127.0.0.1",
 	}
 	if web {
 		cfg.WebServer = v1.WebServerConfig{Addr: "127.0.0.1", Port: freeLifecycleTCPPort(t)}
@@ -97,6 +98,7 @@ func TestNewServiceDoesNotLeakWebServerOnBindFailure(t *testing.T) {
 	defer ln.Close()
 
 	cfg := &v1.ServerConfig{
+		SS2022Config:  v1.SS2022Config{SS2022Bypass: 1},
 		BindAddr:      "127.0.0.1",
 		BindPort:      ln.Addr().(*net.TCPAddr).Port,
 		ProxyBindAddr: "127.0.0.1",
@@ -134,6 +136,7 @@ func TestNewServiceDoesNotLeakPortManagerWorkersOnWebServerFailure(t *testing.T)
 			require.NoError(t, err)
 			defer ln.Close()
 			cfg := &v1.ServerConfig{
+				SS2022Config:  v1.SS2022Config{SS2022Bypass: 1},
 				BindAddr:      "127.0.0.1",
 				ProxyBindAddr: "127.0.0.1",
 				WebServer:     v1.WebServerConfig{Addr: "127.0.0.1", Port: ln.Addr().(*net.TCPAddr).Port},
@@ -177,6 +180,7 @@ func TestNewServiceReleasesListenersOnWebServerFailure(t *testing.T) {
 	for _, mode := range []string{"port conflict", "invalid TLS certificate"} {
 		t.Run(mode, func(t *testing.T) {
 			cfg := &v1.ServerConfig{
+				SS2022Config:  v1.SS2022Config{SS2022Bypass: 1},
 				BindAddr:      "127.0.0.1",
 				ProxyBindAddr: "127.0.0.1",
 				WebServer:     v1.WebServerConfig{Addr: "127.0.0.1"},
@@ -309,6 +313,7 @@ func TestMetricsCollectors(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := &v1.ServerConfig{
+				SS2022Config:     v1.SS2022Config{SS2022Bypass: 1},
 				WebServer:        v1.WebServerConfig{Port: tc.webPort},
 				MetricsServer:    v1.MetricsServerConfig{Port: tc.metricsPort},
 				EnablePrometheus: tc.enablePrometheus,

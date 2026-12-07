@@ -34,6 +34,7 @@ func (v *ConfigValidator) ValidateClientCommonConfig(c *v1.ClientCommonConfig) (
 	)
 
 	validators := []func() (Warning, error){
+		func() (Warning, error) { return nil, c.Validate() },
 		func() (Warning, error) { return validateFeatureGates(c) },
 		func() (Warning, error) { return v.validateAuthConfig(&c.Auth) },
 		func() (Warning, error) { return nil, validateLogConfig(&c.Log) },

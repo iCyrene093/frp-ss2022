@@ -148,6 +148,10 @@ func registerVisitorBaseConfigFlags(cmd *cobra.Command, c *v1.VisitorBaseConfig,
 }
 
 func RegisterClientCommonConfigFlags(cmd *cobra.Command, c *v1.ClientCommonConfig, opts ...RegisterFlagOption) {
+	cmd.PersistentFlags().StringVar(&c.SS2022Method, "ss2022_method", "", "SS2022 encryption method")
+	cmd.PersistentFlags().StringVar(&c.SS2022Password, "ss2022_password", "", "SS2022 base64 key")
+	cmd.PersistentFlags().IntVar(&c.SS2022Bypass, "ss2022_bypass", 0, "set to 1 to use upstream frp transport")
+
 	options := &registerFlagOptions{}
 	for _, opt := range opts {
 		opt(options)
@@ -227,6 +231,10 @@ func (f *BoolFuncFlag) Type() string {
 }
 
 func RegisterServerConfigFlags(cmd *cobra.Command, c *v1.ServerConfig, opts ...RegisterFlagOption) {
+	cmd.PersistentFlags().StringVar(&c.SS2022Method, "ss2022_method", "", "SS2022 encryption method")
+	cmd.PersistentFlags().StringVar(&c.SS2022Password, "ss2022_password", "", "SS2022 base64 key")
+	cmd.PersistentFlags().IntVar(&c.SS2022Bypass, "ss2022_bypass", 0, "set to 1 to use upstream frp transport")
+
 	cmd.PersistentFlags().StringVarP(&c.BindAddr, "bind_addr", "", "0.0.0.0", "bind address")
 	cmd.PersistentFlags().IntVarP(&c.BindPort, "bind_port", "p", 7000, "bind port")
 	cmd.PersistentFlags().IntVarP(&c.KCPBindPort, "kcp_bind_port", "", 0, "kcp bind udp port")

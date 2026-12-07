@@ -206,6 +206,7 @@ remotePort = {{ .%s }}
 
 			serverPort := f.AllocPort()
 			serverConf := fmt.Sprintf(`
+ss2022Bypass = 1
 bindAddr = "0.0.0.0"
 bindPort = %d
 auth.tokenSource.type = "file"
@@ -234,6 +235,7 @@ auth.tokenSource.file.path = "%s"
 			remotePort := f.AllocPort()
 
 			serverConf := fmt.Sprintf(`
+ss2022Bypass = 1
 bindAddr = "0.0.0.0"
 bindPort = %d
 
@@ -243,6 +245,7 @@ auth.tokenSource.exec.args = [%q]
 `, serverPort, scriptPath, execValue)
 
 			clientConf := fmt.Sprintf(`
+ss2022Bypass = 1
 serverAddr = "127.0.0.1"
 serverPort = %d
 loginFailExit = false
@@ -275,6 +278,7 @@ remotePort = %d
 			remotePort := f.AllocPort()
 
 			serverConf := fmt.Sprintf(`
+ss2022Bypass = 1
 bindAddr = "0.0.0.0"
 bindPort = %d
 
@@ -282,6 +286,7 @@ auth.token = %q
 `, serverPort, execValue)
 
 			clientConf := fmt.Sprintf(`
+ss2022Bypass = 1
 serverAddr = "127.0.0.1"
 serverPort = %d
 loginFailExit = false
@@ -317,6 +322,7 @@ remotePort = %d
 			remotePort := f.AllocPort()
 
 			serverConf := fmt.Sprintf(`
+ss2022Bypass = 1
 bindAddr = "0.0.0.0"
 bindPort = %d
 
@@ -326,6 +332,7 @@ auth.tokenSource.exec.args = [%q]
 `, serverPort, scriptPath, execValue)
 
 			clientConf := fmt.Sprintf(`
+ss2022Bypass = 1
 serverAddr = "127.0.0.1"
 serverPort = %d
 loginFailExit = false
@@ -359,6 +366,7 @@ remotePort = %d
 
 			serverPort := f.AllocPort()
 			serverConf := fmt.Sprintf(`
+ss2022Bypass = 1
 bindAddr = "0.0.0.0"
 bindPort = %d
 

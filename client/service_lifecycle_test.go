@@ -20,6 +20,7 @@ func newLifecycleTestService(t *testing.T, creator func(context.Context, *v1.Cli
 	t.Helper()
 	svr, err := NewService(ServiceOptions{
 		Common: &v1.ClientCommonConfig{
+			SS2022Config:  v1.SS2022Config{SS2022Bypass: 1},
 			LoginFailExit: new(false),
 			WebServer:     v1.WebServerConfig{Addr: "127.0.0.1", Port: getFreeTCPPort(t)},
 		},

@@ -117,6 +117,7 @@ var _ = ginkgo.Describe("[Feature: Client-Server]", func() {
 		configures := &generalTestConfigures{
 			clientPrefix: fmt.Sprintf(`
 				[common]
+ss2022_bypass = 1
 				server_addr = 127.0.0.1
 				server_port = %d
 				protocol = wss

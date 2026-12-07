@@ -26,6 +26,7 @@ import (
 	libnet "github.com/fatedier/golib/net"
 	fmux "github.com/fatedier/yamux"
 	quic "github.com/quic-go/quic-go"
+	shadowsocks "github.com/sagernet/sing-shadowsocks"
 	"github.com/samber/lo"
 
 	v1 "github.com/fatedier/frp/pkg/config/v1"
@@ -81,9 +82,10 @@ type defaultConnectorImpl struct {
 	ctx context.Context
 	cfg *v1.ClientCommonConfig
 
-	muxSession *fmux.Session
-	quicConn   *quic.Conn
-	closeOnce  sync.Once
+	ss2022Method shadowsocks.Method
+	muxSession   *fmux.Session
+	quicConn     *quic.Conn
+	closeOnce    sync.Once
 }
 
 func NewConnector(ctx context.Context, cfg *v1.ClientCommonConfig) Connector {
@@ -99,6 +101,11 @@ func NewConnector(ctx context.Context, cfg *v1.ClientCommonConfig) Connector {
 // If TCPMux isn't enabled, the underlying connection is nil, you will get a new real TCP connection every time you call Connect().
 func (c *defaultConnectorImpl) Open() error {
 	xl := xlog.FromContextSafe(c.ctx)
+	method, err := transport.NewSS2022Client(c.cfg.SS2022Config)
+	if err != nil {
+		return err
+	}
+	c.ss2022Method = method
 
 	// special for quic
 	if strings.EqualFold(c.cfg.Transport.Protocol, "quic") {
@@ -169,7 +176,8 @@ func (c *defaultConnectorImpl) Connect() (net.Conn, error) {
 		if err != nil {
 			return nil, err
 		}
-		return netpkg.QuicStreamToNetConn(stream, c.quicConn), nil
+		conn := netpkg.QuicStreamToNetConn(stream, c.quicConn)
+		return transport.WrapSS2022Client(conn, c.ss2022Method, time.Duration(c.cfg.Transport.DialServerTimeout)*time.Second)
 	} else if c.muxSession != nil {
 		stream, err := c.muxSession.OpenStream()
 		if err != nil {
@@ -249,7 +257,10 @@ func (c *defaultConnectorImpl) realConnect() (net.Conn, error) {
 		net.JoinHostPort(c.cfg.ServerAddr, strconv.Itoa(c.cfg.ServerPort)),
 		dialOptions...,
 	)
-	return conn, err
+	if err != nil {
+		return nil, err
+	}
+	return transport.WrapSS2022Client(conn, c.ss2022Method, time.Duration(c.cfg.Transport.DialServerTimeout)*time.Second)
 }
 
 func (c *defaultConnectorImpl) Close() error {

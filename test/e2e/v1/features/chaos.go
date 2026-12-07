@@ -15,12 +15,14 @@ var _ = ginkgo.Describe("[Feature: Chaos]", func() {
 	ginkgo.It("reconnect after frps restart", func() {
 		serverPort := f.AllocPort()
 		serverConfigPath := f.GenerateConfigFile(fmt.Sprintf(`
+ss2022Bypass = 1
 		bindAddr = "0.0.0.0"
 		bindPort = %d
 		`, serverPort))
 
 		remotePort := f.AllocPort()
 		clientConfigPath := f.GenerateConfigFile(fmt.Sprintf(`
+ss2022Bypass = 1
 		serverPort = %d
 		log.level = "trace"
 

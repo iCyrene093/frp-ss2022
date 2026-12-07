@@ -18,11 +18,13 @@ var (
 	PortClientAdmin string
 
 	DefaultServerConfig = `
+ss2022Bypass = 1
 bindPort = {{ .%s }}
 log.level = "trace"
 `
 
 	DefaultClientConfig = `
+ss2022Bypass = 1
 serverAddr = "127.0.0.1"
 serverPort = {{ .%s }}
 loginFailExit = false
@@ -31,12 +33,14 @@ log.level = "trace"
 
 	LegacyDefaultServerConfig = `
 	[common]
+	ss2022_bypass = 1
 	bind_port = {{ .%s }}
 	log_level = trace
 	`
 
 	LegacyDefaultClientConfig = `
 	[common]
+	ss2022_bypass = 1
 	server_addr = 127.0.0.1
 	server_port = {{ .%s }}
 	login_fail_exit = false

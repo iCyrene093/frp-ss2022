@@ -8,6 +8,23 @@
 
 frp 是一个专注于内网穿透的高性能的反向代理应用，支持 TCP、UDP、HTTP、HTTPS 等多种协议，且支持 P2P 通信。可以将内网服务以安全、便捷的方式通过具有公网 IP 节点的中转暴露到公网。
 
+## SS2022 客户端与服务端通信加密
+
+本分支默认要求 SS2022 加密。在原有的 frps 和 frpc 配置文件顶层分别添加以下两行，两端使用相同的方式和密钥。
+
+```toml
+ss2022Method = "2022-blake3-aes-256-gcm"
+ss2022Password = "替换为 Base64 编码的 32 字节随机密钥"
+```
+
+支持 `2022-blake3-aes-128-gcm`、`2022-blake3-aes-256-gcm` 和 `2022-blake3-chacha20-poly1305`。AES-128 使用 16 字节密钥，其余两种使用 32 字节密钥。可以运行 `openssl rand -base64 32` 生成 32 字节密钥。仓库示例配置通过 `FRP_SS2022_PASSWORD` 环境变量读取密钥。
+
+`ss2022Bypass` 默认值为 `0`，可以省略。默认模式必须配置方式和密码，缺失或无效时启动报错。两端均设置 `ss2022Bypass = 1` 时恢复上游 frp 通信流程，方式和密码可以省略。连接原版 frp 时，在本分支对应的一端设置该开关。开关仅接受 `0` 或 `1`。
+
+SS2022 覆盖 frpc/frps 的控制连接和工作连接，包括 TCP、KCP、WebSocket、WSS 与 QUIC 传输，并保留已有 TLS 配置。WSS 继续通过上游支持的 TLS 终止代理接入。用户访问代理端口的连接和 P2P 直连继续使用各自原有的加密设置。
+
+旧版 INI 在 `[common]` 中使用 `ss2022_method`、`ss2022_password` 和 `ss2022_bypass`。命令行模式提供同名下划线参数，例如 `--ss2022_bypass 1`。
+
 ## Sponsors
 
 frp 是一个完全开源的项目，我们的开发工作完全依靠赞助者们的支持。如果你愿意加入他们的行列，请考虑 [赞助 frp 的开发](https://github.com/sponsors/fatedier)。

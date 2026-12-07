@@ -34,6 +34,9 @@ type HTTPPluginOptions struct {
 // recommended to use GetDefaultServerConf instead of creating this object
 // directly, so that all unspecified fields have reasonable default values.
 type ServerCommonConf struct {
+	SS2022Method            string `ini:"ss2022_method" json:"ss2022_method"`
+	SS2022Password          string `ini:"ss2022_password" json:"ss2022_password"`
+	SS2022Bypass            int    `ini:"ss2022_bypass" json:"ss2022_bypass"`
 	legacyauth.ServerConfig `ini:",extends"`
 
 	// BindAddr specifies the address that the server binds to. By default,

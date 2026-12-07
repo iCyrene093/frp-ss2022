@@ -22,7 +22,11 @@ import (
 )
 
 func Convert_ClientCommonConf_To_v1(conf *ClientCommonConf) *v1.ClientCommonConfig {
-	out := &v1.ClientCommonConfig{}
+	out := &v1.ClientCommonConfig{SS2022Config: v1.SS2022Config{
+		SS2022Method:   conf.SS2022Method,
+		SS2022Password: conf.SS2022Password,
+		SS2022Bypass:   conf.SS2022Bypass,
+	}}
 	out.User = conf.User
 	out.Auth.Method = v1.AuthMethod(conf.AuthenticationMethod)
 	out.Auth.Token = conf.Token
@@ -84,7 +88,11 @@ func Convert_ClientCommonConf_To_v1(conf *ClientCommonConf) *v1.ClientCommonConf
 }
 
 func Convert_ServerCommonConf_To_v1(conf *ServerCommonConf) *v1.ServerConfig {
-	out := &v1.ServerConfig{}
+	out := &v1.ServerConfig{SS2022Config: v1.SS2022Config{
+		SS2022Method:   conf.SS2022Method,
+		SS2022Password: conf.SS2022Password,
+		SS2022Bypass:   conf.SS2022Bypass,
+	}}
 	out.Auth.Method = v1.AuthMethod(conf.AuthenticationMethod)
 	out.Auth.Token = conf.Token
 	if conf.AuthenticateHeartBeats {

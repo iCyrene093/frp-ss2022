@@ -32,6 +32,9 @@ import (
 // recommended to use GetDefaultClientConf instead of creating this object
 // directly, so that all unspecified fields have reasonable default values.
 type ClientCommonConf struct {
+	SS2022Method            string `ini:"ss2022_method" json:"ss2022_method"`
+	SS2022Password          string `ini:"ss2022_password" json:"ss2022_password"`
+	SS2022Bypass            int    `ini:"ss2022_bypass" json:"ss2022_bypass"`
 	legacyauth.ClientConfig `ini:",extends"`
 
 	// ServerAddr specifies the address of the server to connect to. By

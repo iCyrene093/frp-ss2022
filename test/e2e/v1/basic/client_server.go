@@ -117,7 +117,8 @@ var _ = ginkgo.Describe("[Feature: Client-Server]", func() {
 	ginkgo.Describe("Protocol wss", func() {
 		wssPort := f.AllocPort()
 		configures := &generalTestConfigures{
-			clientPrefix: fmt.Sprintf(`
+			clientPrefix: fmt.Sprintf(`ss2022Bypass = 1
+
 				serverAddr = "127.0.0.1"
 				serverPort = %d
 				loginFailExit = false

@@ -1,3 +1,6 @@
+ss2022Method = "2022-blake3-aes-256-gcm"
+ss2022Password = "{{ .Envs.FRP_SS2022_PASSWORD }}"
+
 serverAddr = "127.0.0.1"
 serverPort = 7000
 

@@ -16,6 +16,7 @@ var _ = ginkgo.Describe("[Feature: Chaos]", func() {
 		serverPort := f.AllocPort()
 		serverConfigPath := f.GenerateConfigFile(fmt.Sprintf(`
 		[common]
+ss2022_bypass = 1
 		bind_addr = 0.0.0.0
 		bind_port = %d
 		`, serverPort))
@@ -23,6 +24,7 @@ var _ = ginkgo.Describe("[Feature: Chaos]", func() {
 		remotePort := f.AllocPort()
 		clientConfigPath := f.GenerateConfigFile(fmt.Sprintf(`
 		[common]
+ss2022_bypass = 1
 		server_port = %d
 		log_level = trace
 

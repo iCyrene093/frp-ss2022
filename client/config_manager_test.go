@@ -126,7 +126,7 @@ virtualNet.address = "100.86.0.5/24"
 			}
 
 			configFile := filepath.Join(t.TempDir(), "frpc.toml")
-			if err := os.WriteFile(configFile, []byte(tc.nextConfig), 0o600); err != nil {
+			if err := os.WriteFile(configFile, []byte("ss2022Bypass = 1\n"+tc.nextConfig), 0o600); err != nil {
 				t.Fatalf("write config: %v", err)
 			}
 
@@ -221,7 +221,7 @@ type = "virtual_net"
 			}
 
 			configFile := filepath.Join(t.TempDir(), "frpc.toml")
-			if err := os.WriteFile(configFile, []byte(tc.nextConfig), 0o600); err != nil {
+			if err := os.WriteFile(configFile, []byte("ss2022Bypass = 1\n"+tc.nextConfig), 0o600); err != nil {
 				t.Fatalf("write config: %v", err)
 			}
 

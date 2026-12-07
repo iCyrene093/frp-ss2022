@@ -15,6 +15,7 @@ var _ = ginkgo.Describe("[Feature: Heartbeat]", func() {
 	ginkgo.It("disable application layer heartbeat", func() {
 		serverPort := f.AllocPort()
 		serverConf := fmt.Sprintf(`
+ss2022Bypass = 1
 		bindAddr = "0.0.0.0"
 		bindPort = %d
 		transport.heartbeatTimeout = -1
@@ -23,6 +24,7 @@ var _ = ginkgo.Describe("[Feature: Heartbeat]", func() {
 
 		remotePort := f.AllocPort()
 		clientConf := fmt.Sprintf(`
+ss2022Bypass = 1
 		serverPort = %d
 		log.level = "trace"
 		transport.heartbeatInterval = -1

@@ -22,6 +22,7 @@ import (
 )
 
 type ServerConfig struct {
+	SS2022Config
 	APIMetadata
 
 	Auth AuthServerConfig `json:"auth,omitempty"`

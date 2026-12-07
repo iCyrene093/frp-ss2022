@@ -53,6 +53,7 @@ func runHalfOpenControlReplacement(f *framework.Framework, wireProtocol string, 
 	}
 
 	serverConfig := fmt.Sprintf(`
+ss2022Bypass = 1
 bindAddr = "127.0.0.1"
 bindPort = %d
 log.level = "trace"
@@ -79,6 +80,7 @@ enablePrometheus = true
 		clientHeartbeatTimeout = 3
 	}
 	clientConfig := fmt.Sprintf(`
+ss2022Bypass = 1
 serverAddr = "127.0.0.1"
 serverPort = %d
 clientID = "issue-5391"

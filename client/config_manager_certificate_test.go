@@ -74,7 +74,8 @@ func TestFileReloadCertificatesAndStoreMutations(t *testing.T) {
 			crtPath, keyPath := filepath.Join(dir, "tls.crt"), filepath.Join(dir, "tls.key")
 			original := writeReloadCertificate(t, crtPath, keyPath)
 			configPath := filepath.Join(dir, "frpc.toml")
-			content := fmt.Sprintf(`[[proxies]]
+			content := fmt.Sprintf(`ss2022Bypass = 1
+[[proxies]]
 name = "https"
 type = "tcp"
 remotePort = 8443
@@ -211,7 +212,8 @@ func TestFileReloadCertificatesDuringControlHandoff(t *testing.T) {
 			crtPath, keyPath := filepath.Join(dir, "tls.crt"), filepath.Join(dir, "tls.key")
 			original := writeReloadCertificate(t, crtPath, keyPath)
 			configPath := filepath.Join(dir, "frpc.toml")
-			require.NoError(t, os.WriteFile(configPath, fmt.Appendf(nil, `[[proxies]]
+			require.NoError(t, os.WriteFile(configPath, fmt.Appendf(nil, `ss2022Bypass = 1
+[[proxies]]
 name = "https"
 type = "tcp"
 remotePort = 8443
