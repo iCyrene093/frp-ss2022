@@ -1,3 +1,23 @@
+## SS2022 transport encryption
+
+This fork enables SS2022 encryption for frpc/frps control and work connections by default. Add the same two top-level settings to both existing configurations.
+
+```toml
+ss2022Method = "2022-blake3-aes-256-gcm"
+ss2022Password = "REPLACE_WITH_A_BASE64_ENCODED_32_BYTE_RANDOM_KEY"
+```
+
+Generate a 32-byte key with `openssl rand -base64 32`. The packaged sample configurations read the key from `FRP_SS2022_PASSWORD`.
+
+- `ss2022Bypass` defaults to `0` and may be omitted. Both method and password are required in this mode.
+- Set `ss2022Bypass = 1` to use upstream frp transport behavior and allow method and password to be omitted. Configure this on both modified peers, or on the modified peer when connecting to an upstream binary.
+- Supported methods are `2022-blake3-aes-128-gcm` with a 16-byte key, and `2022-blake3-aes-256-gcm` or `2022-blake3-chacha20-poly1305` with a 32-byte key. Keys use Base64 encoding.
+- Encryption covers TCP, KCP, WebSocket, WSS and QUIC while retaining the existing TLS settings. WSS uses the existing TLS termination proxy arrangement.
+- Legacy INI uses `ss2022_method`, `ss2022_password` and `ss2022_bypass` in `[common]`. CLI mode accepts the corresponding underscore flags.
+- Compatibility tests generate configurations for current and upstream binaries separately, including bypass only for current binaries.
+
+The SS2022 implementation uses `sing` and `sing-shadowsocks` under GPL-3.0-or-later. The binary archives include dependency license notices. The attached source archive includes the application source, vendored Go dependencies and dashboard assets.
+
 ## Features
 
 * frpc can verify server certificates using system CAs, optionally combined with CAs from `trustedCaFile`.
