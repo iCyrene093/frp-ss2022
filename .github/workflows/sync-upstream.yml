@@ -1,0 +1,44 @@
+name: Sync upstream master
+
+on:
+  schedule:
+    # 00:15 Asia/Shanghai = 16:15 UTC on the previous day.
+    - cron: '15 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-master
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'iCyrene093/frp-ss2022'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Sync master from fatedier/frp
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          parent="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.parent.full_name')"
+          if [[ "$parent" != 'fatedier/frp' ]]; then
+            echo '::error::The repository is no longer a fork of fatedier/frp.'
+            exit 1
+          fi
+
+          # GitHub preserves fork commits and refuses merges with conflicts.
+          # No force option is used; an up-to-date branch creates no commit.
+          result="$(gh api --method POST "repos/${GITHUB_REPOSITORY}/merge-upstream" -f branch=master)"
+          printf '%s\n' "$result"
+
+          {
+            printf '### Upstream master sync\n\n'
+            jq -r '.message' <<< "$result"
+            printf '\nMerge type: %s\n' "$(jq -r '.merge_type' <<< "$result")"
+          } >> "$GITHUB_STEP_SUMMARY"
