@@ -12,7 +12,7 @@ import (
 	"github.com/fatedier/frp/test/e2e/pkg/port"
 )
 
-var _ = ginkgo.Describe("[Feature: SS2022]", func() {
+var _ = ginkgo.Describe("[Feature: SS2022]", ginkgo.Label("v1"), func() {
 	f := framework.NewDefaultFramework()
 
 	for _, method := range []string{
@@ -78,11 +78,12 @@ type = "udp"
 localPort = {{ .%s }}
 remotePort = {{ .%s }}
 `, framework.TCPEchoServerPort, tcpPort, framework.UDPEchoServerPort, udpPort)
-				clients := []string{client}
 				if tlsClient != "" {
-					clients = append(clients, tlsClient)
+					f.RunProcesses(server, []string{tlsClient}, framework.WithReadyProxies(0, "ss2022-wss-termination"))
+					f.RunClients([]string{client})
+				} else {
+					f.RunProcesses(server, []string{client})
 				}
-				f.RunProcesses(server, clients)
 				framework.NewRequestExpect(f).PortName(tcpPort).Ensure()
 				framework.NewRequestExpect(f).Protocol("udp").PortName(udpPort).Ensure()
 			})
