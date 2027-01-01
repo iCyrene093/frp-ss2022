@@ -1,47 +1,140 @@
 name: goreleaser
-
 on:
   workflow_dispatch:
+    inputs:
+      draft_id:
+        description: Draft release ID for v0.73.0
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  FRP_RELEASE_TAG: v0.73.0
+  FRP_RELEASE_TREE: e7911ce1c6a2e68039f35b59475af42e381ee286
+  GOFLAGS: -buildvcs=false
+  CGO_ENABLED: '0'
 
 jobs:
-  goreleaser:
+  dashboards:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
+    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: &checkout
+          ref: v0.73.0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: &node
+          node-version: '22'
+      - run: |
+          test "$(git rev-parse HEAD^{tree})" = "$FRP_RELEASE_TREE"
+          cd web
+          npm ci
+          npm run build --workspace frps
+          npm run build --workspace frpc
+          tar czf ../dashboards.tgz frps/dist frpc/dist
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dashboards
+          path: dashboards.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  platforms:
+    needs: dashboards
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: *checkout
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: &go
+          go-version: '1.26.0'
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: dashboards
+      - name: Compile release targets
+        env:
+          GROUP: ${{ matrix.group }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = "$FRP_RELEASE_TREE"
+          tar xzf dashboards.tgz -C web
+          go mod vendor
+          read -ra targets <<< "$(sed -n 's/^os-archs=//p' Makefile.cross-compiles)"
+          test "${#targets[@]}" = 17
+          selected=("${targets[@]:GROUP*3:3}")
+          sed '/@mv /d' Makefile.cross-compiles | make -f - "os-archs=${selected[*]}"
+          for path in release/*_windows_*; do
+            if test -f "$path"; then mv "$path" "$path.exe"; fi
+          done
+          tar cf "targets-$GROUP.tar" release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: targets-${{ matrix.group }}
+          path: targets-*.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  package:
+    needs: platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-
-      - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with: *go
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with: *node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          go-version: '1.26'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-      - name: Build web assets (frps)
-        run: make build
-        working-directory: web/frps
-      - name: Build web assets (frpc)
-        run: make build
-        working-directory: web/frpc
-      - name: Make All
+          merge-multiple: true
+          path: incoming
+      - name: Prepare corresponding source and check Linux executables
         run: |
-          ./package.sh
-
-      - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v7
+          set -euo pipefail
+          test "$(git rev-parse "$FRP_RELEASE_TAG^{tree}")" = "$FRP_RELEASE_TREE"
+          revision="$(git rev-parse "$FRP_RELEASE_TAG^{commit}")"
+          echo "FRP_RELEASE_COMMIT=$revision" >> "$GITHUB_ENV"
+          echo "FRP_RELEASE_ROOT=$RUNNER_TEMP/frp-release" >> "$GITHUB_ENV"
+          echo "FRP_RELEASE_REPOSITORY=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/frp-release/src"
+          git archive "$revision" | tar -x -C "$RUNNER_TEMP/frp-release/src"
+          cd "$RUNNER_TEMP/frp-release/src"
+          for file in "$GITHUB_WORKSPACE"/incoming/targets-*.tar; do tar xf "$file"; done
+          (cd web && npm ci --ignore-scripts)
+          tar xzf "$GITHUB_WORKSPACE/incoming/dashboards.tgz" -C web
+          go mod vendor
+          mkdir -p bin
+          for app in frps frpc; do
+            cp "release/${app}_linux_amd64" "bin/$app"
+            test "$(bin/$app -v)" = 0.73.0
+          done
+          go build -mod=readonly -o "$RUNNER_TEMP/ginkgo" github.com/onsi/ginkgo/v2/ginkgo
+          PATH="$RUNNER_TEMP:$PATH" CONCURRENCY=6 make e2e
+      - name: Package and verify 19 assets and offline source reproducibility
+        run: |
+          python3 hack/release-tools/package.py
+          python3 hack/release-tools/verify.py
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
-          version: latest
-          args: release --clean --release-notes=./Release.md
+          subject-path: ${{ runner.temp }}/frp-release/assets/*
+      - name: Upload and verify the draft
         env:
-          GITHUB_TOKEN: ${{ secrets.GPR_TOKEN }}
-
-      - name: Attest release artifacts
-        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
-        with:
-          subject-path: './release/packages/*'
+          FRP_RELEASE_ID: ${{ inputs.draft_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 hack/release-tools/publish.py
